@@ -23,6 +23,10 @@ import { getOrCreateSession, resetSession, incrementMessageCount, saveSession, c
 import { DOTENV_PATH, MEDIA_INCOMING_DIR, ensureDataDirs } from './paths.js';
 import { processIncomingMedia, sendFileToUser } from './cdn.js';
 import { saveMessage, saveContextToken, sendReply } from './conversations.js';
+import {
+  loadProviders, getProvider, setSessionProvider,
+  getSessionProviderName, getSessionProviderConfig
+} from './providers.js';
 
 // ---- 配置 ----
 
@@ -271,22 +275,73 @@ async function handleMessage(msg, botConfig) {
     }
 
     if (isModelCommand(text)) {
-      const models = await fetchModels();
+      const providerConfig = getSessionProviderConfig(fromUserId, botConfig.id);
+      const models = providerConfig?.models?.length
+        ? providerConfig.models.map(id => ({ id, name: id }))
+        : await fetchModels();
+
       if (models.length === 0) {
-        await sendText(fromUserId, contextToken, '模型列表为空，请在 .env 中配置 CLAUDE_MODELS。', botConfig);
+        await sendText(fromUserId, contextToken, '无可用的模型列表。请在面板中配置供应商或设置 CLAUDE_MODELS。', botConfig);
         return;
       }
+
       const targetModel = parseModelCommand(text, models);
       if (targetModel) {
-        // 切换模型
         saveSession(fromUserId, botConfig.id, { selectedModel: targetModel });
-        const model = models.find(m => m.id === targetModel);
-        await sendText(fromUserId, contextToken, `已切换到 ${model.name}，下次对话生效。`, botConfig);
+        await sendText(fromUserId, contextToken, `已切换到 ${targetModel}，下次对话生效。`, botConfig);
         console.log(`  ${chalk.dim('│')} model switched: ${targetModel}`);
       } else {
-        // 列出模型
         const currentModel = session.selectedModel || process.env.CLAUDE_MODEL || '(未设置)';
-        await sendText(fromUserId, contextToken, formatModelList(models, currentModel), botConfig);
+        const providerName = providerConfig?.name || '系统默认';
+        const lines = [
+          `当前供应商: ${providerName}`,
+          `可用模型:`,
+          ...models.map(m => {
+            const marker = m.id === currentModel ? ' <- 当前' : '';
+            return `  ${m.id}${marker}`;
+          }),
+          '',
+          `切换: /model <模型名>`,
+          `查看供应商: /providers`,
+        ];
+        await sendText(fromUserId, contextToken, lines.join('\n'), botConfig);
+      }
+      return;
+    }
+
+    if (/^\/providers/i.test(text.trim())) {
+      const providers = loadProviders();
+      if (providers.length === 0) {
+        await sendText(fromUserId, contextToken, '暂无配置的供应商。请在管理面板中添加。', botConfig);
+        return;
+      }
+
+      const parts = text.trim().split(/\s+/);
+      if (parts.length >= 2) {
+        const arg = parts.slice(1).join(' ');
+        const target = providers.find(p =>
+          p.id === arg || p.name.toLowerCase().includes(arg.toLowerCase())
+        );
+        if (target) {
+          setSessionProvider(fromUserId, botConfig.id, target.id);
+          await sendText(fromUserId, contextToken, `已切换到供应商: ${target.name}`, botConfig);
+          console.log(`  ${chalk.dim('│')} provider switched: ${target.name}`);
+        } else {
+          await sendText(fromUserId, contextToken, `未找到供应商: ${arg}\n使用 /providers 查看列表`, botConfig);
+        }
+      } else {
+        const currentProvider = getSessionProviderName(fromUserId, botConfig.id);
+        const lines = [
+          '可用供应商:',
+          ...providers.map(p => {
+            const marker = p.id === session.providerId ? ' <- 当前' : '';
+            return `  ${p.name} (${p.models.length} 个模型)${marker}`;
+          }),
+          '',
+          `当前: ${currentProvider || '系统默认'}`,
+          `切换: /providers <供应商名称>`,
+        ];
+        await sendText(fromUserId, contextToken, lines.join('\n'), botConfig);
       }
       return;
     }
@@ -299,6 +354,7 @@ async function handleMessage(msg, botConfig) {
         '  /status        — Bot 运行状态',
         '  /stats         — 你的对话统计',
         '  /model [模型名] — 切换模型（/model 列出可用模型）',
+        '  /providers [名] — 切换供应商（/providers 列出可用供应商）',
         '  /reset         — 重置对话',
       ].join('\n');
       await sendText(fromUserId, contextToken, help, botConfig);
@@ -329,10 +385,12 @@ async function handleMessage(msg, botConfig) {
     if (/^\/stats\b/i.test(text.trim())) {
       const createdAt = session.createdAt ? new Date(session.createdAt) : null;
       const age = createdAt ? `${Math.round((Date.now() - session.createdAt) / 60000)} 分钟` : '未知';
+      const providerName = getSessionProviderName(fromUserId, botConfig.id);
       const lines = [
         '你的对话统计',
         '',
         `  消息数: ${session.messageCount}`,
+        `  供应商: ${providerName || '系统默认'}`,
         `  当前模型: ${session.selectedModel || process.env.CLAUDE_MODEL || '默认'}`,
         `  会话已创建: ${age}`,
         `  缓冲媒体: ${(session.pendingMedia || []).length} 个`,
@@ -353,7 +411,14 @@ async function handleMessage(msg, botConfig) {
       ({ reply, sessionId } = await askClaude(
         session.claudeSessionId,
         fullText,
-        { systemPrompt: WECHAT_SYSTEM_PROMPT, isNew, model: session.selectedModel, botConfig },
+        {
+          systemPrompt: WECHAT_SYSTEM_PROMPT,
+          isNew,
+          model: session.selectedModel,
+          botConfig,
+          userId: fromUserId,
+          botId: botConfig.id,
+        },
       ));
     } catch (claudeErr) {
       if (!isNew && claudeErr.message.includes('No conversation found')) {
@@ -362,7 +427,14 @@ async function handleMessage(msg, botConfig) {
         ({ reply, sessionId } = await askClaude(
           newSession.claudeSessionId,
           fullText,
-          { systemPrompt: WECHAT_SYSTEM_PROMPT, isNew: true, model: session.selectedModel, botConfig },
+          {
+            systemPrompt: WECHAT_SYSTEM_PROMPT,
+            isNew: true,
+            model: session.selectedModel,
+            botConfig,
+            userId: fromUserId,
+            botId: botConfig.id,
+          },
         ));
       } else {
         throw claudeErr;
