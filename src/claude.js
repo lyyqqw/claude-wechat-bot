@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import chalk from 'chalk';
 import { DATA_DIR } from './paths.js';
+import { getSessionProviderConfig } from './providers.js';
 
 const CLAUDE_TIMEOUT = parseInt(process.env.CLAUDE_TIMEOUT || '120000', 10);
 
@@ -135,7 +136,15 @@ export async function askClaude(sessionId, userMessage, options = {}) {
   const startTime = Date.now();
 
   try {
-    const modelId = options.model || process.env.CLAUDE_MODEL || undefined;
+    // 供应商配置解析（会话级覆盖）
+    const providerConfig = options.userId && options.botId
+      ? getSessionProviderConfig(options.userId, options.botId)
+      : null;
+
+    const modelId = options.model
+      || (providerConfig && providerConfig.models[0])
+      || process.env.CLAUDE_MODEL
+      || undefined;
     const realCwd = process.cwd();
     // Bot 专属 cwd：每个 Bot 有独立的 ~/.claude/projects/<hash>/memory/
     const botCwd = options.botConfig?.id ? ensureBotCwd(options.botConfig.id) : realCwd;
@@ -158,7 +167,9 @@ export async function askClaude(sessionId, userMessage, options = {}) {
         // 通过 env 直接注入 API 配置，不依赖 CLI 的 settings.json
         env: {
           ...process.env,
-          ...(process.env.ANTHROPIC_API_KEY && { ANTHROPIC_AUTH_TOKEN: process.env.ANTHROPIC_API_KEY }),
+          ...(providerConfig?.apiKey && { ANTHROPIC_AUTH_TOKEN: providerConfig.apiKey }),
+          ...(providerConfig?.baseUrl && { ANTHROPIC_BASE_URL: providerConfig.baseUrl }),
+          ...(!providerConfig && process.env.ANTHROPIC_API_KEY && { ANTHROPIC_AUTH_TOKEN: process.env.ANTHROPIC_API_KEY }),
         },
       },
     };
