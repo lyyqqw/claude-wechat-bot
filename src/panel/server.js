@@ -18,6 +18,11 @@ import {
   getConversations, getConversation, saveMessage, saveContextToken, sendReply,
   setClaudeSessionId, addConvSSEClient,
 } from '../conversations.js';
+import {
+  loadProviders, getProvider, addProvider, updateProvider, deleteProvider,
+  setSessionProvider, getSessionProviderConfig, getSessionProviderName,
+  fetchModelsFromProvider, testProviderConnection,
+} from '../providers.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const STATIC_DIR = path.resolve(__dirname, '../../panel-ui/dist');
@@ -137,6 +142,7 @@ export function createPanel() {
           botId: s.botId,
           messageCount: s.messageCount || 0,
           selectedModel: s.selectedModel,
+          providerId: s.providerId,
           pendingMedia: (s.pendingMedia || []).length,
           updatedAt: s.updatedAt,
           age: Date.now() - s.updatedAt,
@@ -246,6 +252,85 @@ export function createPanel() {
 
     logClients.add(res);
     req.on('close', () => logClients.delete(res));
+  });
+
+  // ---- 供应商管理 ----
+
+  app.get('/api/providers', (req, res) => {
+    res.json(loadProviders());
+  });
+
+  app.post('/api/providers', (req, res) => {
+    const { name, apiKey, baseUrl, models } = req.body || {};
+    try {
+      const provider = addProvider({ name, apiKey, baseUrl, models });
+      res.json(provider);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.put('/api/providers/:id', (req, res) => {
+    try {
+      const provider = updateProvider(req.params.id, req.body || {});
+      res.json(provider);
+    } catch (err) {
+      res.status(404).json({ error: err.message });
+    }
+  });
+
+  app.delete('/api/providers/:id', (req, res) => {
+    try {
+      deleteProvider(req.params.id);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/providers/:id/activate', (req, res) => {
+    const { userId, botId } = req.body || {};
+    if (!userId || !botId) {
+      return res.status(400).json({ error: 'userId and botId required' });
+    }
+    try {
+      setSessionProvider(userId, botId, req.params.id);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/providers/session/:userId/:botId', (req, res) => {
+    const { userId, botId } = req.params;
+    const config = getSessionProviderConfig(userId, botId);
+    const allProviders = loadProviders();
+    res.json({
+      currentProvider: config ? { id: config.id, name: config.name, models: config.models } : null,
+      availableProviders: allProviders.map(p => ({ id: p.id, name: p.name, models: p.models })),
+    });
+  });
+
+  app.post('/api/providers/test', async (req, res) => {
+    const { apiKey, baseUrl } = req.body || {};
+    if (!apiKey || !baseUrl) {
+      return res.status(400).json({ error: 'apiKey and baseUrl required' });
+    }
+    const result = await testProviderConnection(baseUrl, apiKey);
+    res.json(result);
+  });
+
+  app.post('/api/providers/fetch-models', async (req, res) => {
+    const { apiKey, baseUrl } = req.body || {};
+    if (!apiKey || !baseUrl) {
+      return res.status(400).json({ error: 'apiKey and baseUrl required' });
+    }
+    try {
+      const models = await fetchModelsFromProvider(baseUrl, apiKey);
+      res.json({ models });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
   });
 
   // ---- 版本号 ----
