@@ -140,6 +140,18 @@ export async function askClaude(sessionId, userMessage, options = {}) {
     // Bot 专属 cwd：每个 Bot 有独立的 ~/.claude/projects/<hash>/memory/
     const botCwd = options.botConfig?.id ? ensureBotCwd(options.botConfig.id) : realCwd;
 
+    // SDK 读取的是 process.env，不是 options.env
+    // 因此直接覆盖 process.env，调用 query() 后再恢复
+    const prevEnv = {};
+    if (providerConfig?.baseUrl) {
+      prevEnv.ANTHROPIC_BASE_URL = process.env.ANTHROPIC_BASE_URL;
+      process.env.ANTHROPIC_BASE_URL = providerConfig.baseUrl;
+    }
+    if (providerConfig?.apiKey) {
+      prevEnv.ANTHROPIC_AUTH_TOKEN = process.env.ANTHROPIC_AUTH_TOKEN;
+      process.env.ANTHROPIC_AUTH_TOKEN = providerConfig.apiKey;
+    }
+
     const queryOpts = {
       prompt: userMessage,
       options: {
@@ -155,12 +167,9 @@ export async function askClaude(sessionId, userMessage, options = {}) {
         systemPrompt: options.systemPrompt
           ? { type: 'preset', preset: 'claude_code', append: options.systemPrompt }
           : undefined,
-        // 通过 env 直接注入 API 配置，不依赖 CLI 的 settings.json
         env: {
           ...process.env,
-          ...(providerConfig?.apiKey && { ANTHROPIC_AUTH_TOKEN: providerConfig.apiKey }),
-          ...(providerConfig?.baseUrl && { ANTHROPIC_BASE_URL: providerConfig.baseUrl }),
-          ...(!providerConfig && process.env.ANTHROPIC_API_KEY && { ANTHROPIC_AUTH_TOKEN: process.env.ANTHROPIC_API_KEY }),
+          ...(process.env.ANTHROPIC_API_KEY && { ANTHROPIC_AUTH_TOKEN: process.env.ANTHROPIC_API_KEY }),
         },
       },
     };
@@ -275,5 +284,12 @@ export async function askClaude(sessionId, userMessage, options = {}) {
     throw err;
   } finally {
     clearTimeout(timer);
+    // 恢复 process.env
+    if ('ANTHROPIC_BASE_URL' in prevEnv) {
+      process.env.ANTHROPIC_BASE_URL = prevEnv.ANTHROPIC_BASE_URL;
+    }
+    if ('ANTHROPIC_AUTH_TOKEN' in prevEnv) {
+      process.env.ANTHROPIC_AUTH_TOKEN = prevEnv.ANTHROPIC_AUTH_TOKEN;
+    }
   }
 }

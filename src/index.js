@@ -242,10 +242,6 @@ async function handleMessage(msg, botConfig) {
 
   // ---- 有文字的消息：拼接缓冲中的媒体路径 ----
   const session = getOrCreateSession(fromUserId, botConfig.id);
-  // debug: 显示会话的供应商
-  if (session.providerId) {
-    console.log(chalk.dim(`  ${chalk.dim('│')} session provider: ${session.providerId}`));
-  }
   session.pendingMedia = session.pendingMedia || [];
   const bufferedMedia = session.pendingMedia;
   const allMedia = [...bufferedMedia, ...incomingMedia];
