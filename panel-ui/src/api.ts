@@ -232,19 +232,31 @@ export async function fetchSessionProviderInfo(userId: string, botId: string): P
 }
 
 export async function testProviderConnection(apiKey: string, baseUrl: string): Promise<{ success: boolean; latency: number; error?: string; note?: string }> {
-  return request('/providers/test', {
+  const token = getToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${BASE}/providers/test`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ apiKey, baseUrl }),
   });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  return body;
 }
 
 export async function fetchModelsFromProvider(apiKey: string, baseUrl: string): Promise<{ models: string[] }> {
-  return request('/providers/fetch-models', {
+  const token = getToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${BASE}/providers/fetch-models`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ apiKey, baseUrl }),
   });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  return body;
 }
 
 // Fallback SSE with auth header (EventSource doesn't support custom headers natively)
