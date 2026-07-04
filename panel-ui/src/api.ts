@@ -61,6 +61,7 @@ export interface SessionData {
   botId: string;
   messageCount: number;
   selectedModel?: string;
+  providerId?: string;
   pendingMedia: number;
   updatedAt: number;
   age: number;
@@ -167,6 +168,75 @@ export function connectLogStream(
     try { onEntry(JSON.parse(e.data)); } catch { /* skip */ }
   };
   return () => es.close();
+}
+
+// ── 供应商 ──
+
+export interface ProviderData {
+  id: string;
+  name: string;
+  apiKey: string;
+  baseUrl: string;
+  models: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SessionProviderInfo {
+  currentProvider: { id: string; name: string; models: string[] } | null;
+  availableProviders: { id: string; name: string; models: string[] }[];
+}
+
+export async function fetchProviders(): Promise<ProviderData[]> {
+  return request<ProviderData[]>('/providers');
+}
+
+export async function addProvider(data: { name: string; apiKey: string; baseUrl: string; models?: string[] }): Promise<ProviderData> {
+  return request<ProviderData>('/providers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateProvider(id: string, data: Partial<ProviderData>): Promise<ProviderData> {
+  return request<ProviderData>(`/providers/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteProvider(id: string): Promise<void> {
+  await request(`/providers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export async function activateProvider(id: string, userId: string, botId: string): Promise<void> {
+  await request(`/providers/${encodeURIComponent(id)}/activate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId, botId }),
+  });
+}
+
+export async function fetchSessionProviderInfo(userId: string, botId: string): Promise<SessionProviderInfo> {
+  return request<SessionProviderInfo>(`/providers/session/${encodeURIComponent(userId)}/${encodeURIComponent(botId)}`);
+}
+
+export async function testProviderConnection(apiKey: string, baseUrl: string): Promise<{ success: boolean; latency: number; error?: string }> {
+  return request('/providers/test', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ apiKey, baseUrl }),
+  });
+}
+
+export async function fetchModelsFromProvider(apiKey: string, baseUrl: string): Promise<{ models: string[] }> {
+  return request('/providers/fetch-models', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ apiKey, baseUrl }),
+  });
 }
 
 // Fallback SSE with auth header (EventSource doesn't support custom headers natively)
