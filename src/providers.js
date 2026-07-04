@@ -108,20 +108,38 @@ export function setSessionProvider(userId, botId, providerId) {
 }
 
 export async function fetchModelsFromProvider(baseUrl, apiKey) {
-  const url = baseUrl.replace(/\/+$/, '') + '/v1/models';
-  const res = await fetch(url, {
-    headers: { 'Authorization': `Bearer ${apiKey}` },
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-  const body = await res.json();
-  if (body.data && Array.isArray(body.data)) {
-    return body.data.map(m => m.id).filter(Boolean);
+  const clean = baseUrl.replace(/\/+$/, '');
+  const parent = clean.replace(/\/[^/]+$/, '') + '/v1/models';
+
+  // 尝试路径: Anthropic 代理路径 -> 根域名路径（兼容 OpenAI 接口）
+  const urls = [clean + '/v1/models'];
+  if (parent !== urls[0]) urls.push(parent);
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'Authorization': `Bearer ${apiKey}` },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.ok) {
+        const body = await res.json();
+        if (body.data && Array.isArray(body.data)) {
+          return body.data.map(m => m.id).filter(Boolean);
+        }
+        if (Array.isArray(body)) {
+          return body.map(m => m.id || m).filter(Boolean);
+        }
+        throw new Error('无法识别的模型列表格式');
+      }
+    } catch (err) {
+      if (err.message && err.message.includes('无法识别的模型列表格式')) throw err;
+    }
   }
-  if (Array.isArray(body)) {
-    return body.map(m => m.id || m).filter(Boolean);
-  }
-  throw new Error('Unrecognized model list format');
+
+  throw new Error(
+    '自动拉取失败，该供应商不兼容标准模型列表接口。\n' +
+    '请在「模型列表」字段中手动输入模型名称（逗号分隔）。'
+  );
 }
 
 export async function testProviderConnection(baseUrl, apiKey) {
