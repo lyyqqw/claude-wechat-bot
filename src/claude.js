@@ -125,6 +125,13 @@ export async function askClaude(sessionId, userMessage, options = {}) {
       ? getSessionProviderConfig(options.userId, options.botId)
       : null;
 
+    // debug: 打印供应商解析结果
+    if (providerConfig) {
+      console.log(chalk.dim(`  ${BORDER} provider: ${providerConfig.name} (${providerConfig.baseUrl})`));
+    } else if (options.userId) {
+      console.log(chalk.dim(`  ${BORDER} provider: none (using env default)`));
+    }
+
     const modelId = options.model
       || (providerConfig && providerConfig.models[0])
       || process.env.CLAUDE_MODEL
