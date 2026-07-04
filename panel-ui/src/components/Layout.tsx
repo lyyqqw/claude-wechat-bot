@@ -14,12 +14,14 @@ const ICONS: Record<string, React.ReactNode> = {
   chat:   (<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M2 8a6 6 0 0 1 6-6h0a6 6 0 0 1 6 6v4a1 1 0 0 1-1 1H8a6 6 0 0 1-6-6z"/><path d="M5 7h6"/><path d="M5 9h4"/></svg>),
   message: (<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M2 3h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H5l-3 2V4a1 1 0 0 1 1-1z"/><line x1="5" y1="7" x2="11" y2="7"/><line x1="5" y1="10" x2="8" y2="10"/></svg>),
   list:   (<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><rect x="2.5" y="2" width="11" height="12" rx="1.5"/><line x1="5" y1="6" x2="11" y2="6"/><line x1="5" y1="9" x2="11" y2="9"/><line x1="5" y1="12" x2="8" y2="12"/></svg>),
+  box:    (<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M2 5l6-3 6 3v6l-6 3-6-3z"/><path d="M2 5l6 3 6-3"/><path d="M8 8v6"/></svg>),
 };
 
 const NAV_ITEMS = [
   { path: '/', label: '仪表盘', icon: 'grid' },
   { path: '/chat', label: '对话', icon: 'message' },
   { path: '/bots', label: 'Bot 管理', icon: 'bot' },
+  { path: '/providers', label: '供应商', icon: 'box' },
   { path: '/sessions', label: '会话', icon: 'chat' },
   { path: '/logs', label: '日志', icon: 'list' },
 ];

@@ -1,5 +1,5 @@
 /* ============================================================
-   Design System �?Bot 管理面板（白底方案）
+   Design System �?Bot 管理面板（白底方案）
    浅灰底色 + 纯白卡片 + 绿色高亮 + GSAP 动效
    ============================================================ */
 
@@ -46,7 +46,7 @@ html, body, #root {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ---- 滚动�?---- */
+/* ---- 滚动�?---- */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
@@ -55,7 +55,7 @@ html, body, #root {
 /* ---- App 布局 ---- */
 .app-layout { display: flex; height: 100vh; overflow: hidden; }
 
-/* ---- 侧边�?---- */
+/* ---- 侧边�?---- */
 .sidebar {
   width: var(--sidebar-w);
   background: var(--bg-deep);
@@ -157,7 +157,7 @@ html, body, #root {
   letter-spacing: -0.01em;
 }
 
-/* ---- 标题 + 操作�?---- */
+/* ---- 标题 + 操作�?---- */
 .header-row {
   display: flex;
   align-items: center;
@@ -166,7 +166,7 @@ html, body, #root {
 }
 .header-row .page-title { margin-bottom: 0; }
 
-/* ---- 区块标题（绿色左竖线�?---- */
+/* ---- 区块标题（绿色左竖线�?---- */
 .section-head {
   display: flex;
   align-items: center;
@@ -177,7 +177,7 @@ html, body, #root {
 }
 .section-head h2 { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
 
-/* ---- 统计块网�?---- */
+/* ---- 统计块网�?---- */
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -349,7 +349,7 @@ html, body, #root {
 }
 .session-row {
   display: grid;
-  grid-template-columns: 2fr 1.5fr 1fr 1fr 1.5fr;
+  grid-template-columns: 2fr 1fr 1fr 1.2fr 1.2fr 1.5fr;
   gap: 8px;
   padding: 10px 16px;
   font-size: 12px;
@@ -394,7 +394,7 @@ html, body, #root {
 .btn-ghost.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
 .btn-group { display: flex; gap: 6px; }
 
-/* ---- 搜索�?---- */
+/* ---- 搜索�?---- */
 .search-input {
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -410,7 +410,7 @@ html, body, #root {
 .search-input:focus { border-color: var(--accent); }
 .search-input::placeholder { color: var(--text-dim); }
 
-/* ---- 登录�?---- */
+/* ---- 登录�?---- */
 .login-page {
   display: flex;
   align-items: center;
@@ -444,7 +444,7 @@ html, body, #root {
 .login-input:focus { border-color: var(--accent); }
 .login-error { color: var(--red); font-size: 12px; margin-bottom: 12px; }
 
-/* ---- 空状�?---- */
+/* ---- 空状�?---- */
 .empty-state { text-align: center; padding: 48px 24px; color: var(--text-dim); font-size: 13px; }
 
 
@@ -516,14 +516,14 @@ html, body, #root {
   white-space: pre-wrap;
 }
 
-/* 用户气泡：绿色实底，无尾�?*/
+/* 用户气泡：绿色实底，无尾�?*/
 .chat-bubble.user {
   background: var(--accent);
   color: #fff;
   border-radius: 14px;
 }
 
-/* 助手气泡：白底边框，无尾�?*/
+/* 助手气泡：白底边框，无尾�?*/
 .chat-bubble.assistant {
   background: var(--bg-surface);
   color: var(--text-primary);
@@ -537,7 +537,7 @@ html, body, #root {
 .chat-bubble.user .msg-time { color: rgba(255,255,255,0.6); }
 .chat-bubble.assistant .msg-time { color: var(--text-dim); }
 
-/* 输入�?*/
+/* 输入�?*/
 .chat-input-bar {
   padding: 12px 16px;
   border-top: 1px solid var(--border);
@@ -587,7 +587,7 @@ html, body, #root {
   50% { opacity: 1; transform: translateY(-3px); }
 }
 
-/* ---- 筛选项�?---- */
+/* ---- 筛选项�?---- */
 .filter-bar { display: flex; gap: 6px; margin-bottom: 16px; }
 .filter-btn {
   padding: 6px 14px;

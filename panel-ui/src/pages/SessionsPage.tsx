@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
-import { fetchSessions, type SessionData } from '../api';
+import { fetchSessions, fetchProviders, type SessionData, type ProviderData } from '../api';
 
 function timeAgo(ms: number): string {
   const min = Math.round(ms / 60000);
@@ -14,6 +14,7 @@ function timeAgo(ms: number): string {
 
 export default function SessionsPage() {
   const [sessions, setSessions] = useState<SessionData[]>([]);
+  const [providers, setProviders] = useState<ProviderData[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -24,6 +25,7 @@ export default function SessionsPage() {
   };
 
   useEffect(() => { load(); }, []);
+  useEffect(() => { fetchProviders().then(setProviders).catch(() => {}); }, []);
 
   useGSAP(() => {
     if (loading) return;
@@ -57,17 +59,22 @@ export default function SessionsPage() {
             <div className="session-cell">Bot</div>
             <div className="session-cell">消息数</div>
             <div className="session-cell">模型</div>
+            <div className="session-cell">供应商</div>
             <div className="session-cell">最后活动</div>
           </div>
-          {sessions.map((s, i) => (
-            <div key={i} className="session-row gsap-row">
-              <div className="session-cell mono" title={s.userId}>{s.userId?.split('@')[0] || '—'}</div>
-              <div className="session-cell">{s.botId || '—'}</div>
-              <div className="session-cell mono">{s.messageCount}</div>
-              <div className="session-cell">{s.selectedModel || '默认'}</div>
-              <div className="session-cell mono">{timeAgo(s.age)}</div>
-            </div>
-          ))}
+          {sessions.map((s, i) => {
+            const provider = providers.find(p => p.id === s.providerId);
+            return (
+              <div key={i} className="session-row gsap-row">
+                <div className="session-cell mono" title={s.userId}>{s.userId?.split('@')[0] || '—'}</div>
+                <div className="session-cell">{s.botId || '—'}</div>
+                <div className="session-cell mono">{s.messageCount}</div>
+                <div className="session-cell">{s.selectedModel || '默认'}</div>
+                <div className="session-cell">{provider?.name || '系统默认'}</div>
+                <div className="session-cell mono">{timeAgo(s.age)}</div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
