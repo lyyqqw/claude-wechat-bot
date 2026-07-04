@@ -119,19 +119,21 @@ export async function askClaude(sessionId, userMessage, options = {}) {
   console.log(chalk.dim(`  ${BORDER} Claude ${modeLabel} (session: ${sessionId.slice(0, 8)})`));
   const startTime = Date.now();
 
+  // 供应商配置解析（会话级覆盖）— 提到 try 外以便 finally 块访问
+  const providerConfig = options.userId && options.botId
+    ? getSessionProviderConfig(options.userId, options.botId)
+    : null;
+
+  if (providerConfig) {
+    console.log(chalk.dim(`  ${BORDER} provider: ${providerConfig.name} (${providerConfig.baseUrl})`));
+  } else if (options.userId) {
+    console.log(chalk.dim(`  ${BORDER} provider: none (using env default)`));
+  }
+
+  const prevBaseUrl = process.env.ANTHROPIC_BASE_URL;
+  const prevAuthToken = process.env.ANTHROPIC_AUTH_TOKEN;
+
   try {
-    // 供应商配置解析（会话级覆盖）
-    const providerConfig = options.userId && options.botId
-      ? getSessionProviderConfig(options.userId, options.botId)
-      : null;
-
-    // debug: 打印供应商解析结果
-    if (providerConfig) {
-      console.log(chalk.dim(`  ${BORDER} provider: ${providerConfig.name} (${providerConfig.baseUrl})`));
-    } else if (options.userId) {
-      console.log(chalk.dim(`  ${BORDER} provider: none (using env default)`));
-    }
-
     const modelId = options.model
       || (providerConfig && providerConfig.models[0])
       || process.env.CLAUDE_MODEL
