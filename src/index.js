@@ -70,10 +70,18 @@ function buildEnvContext() {
   ].join('\n');
 }
 
-// ---- 工具: 时间戳 ----
+// ---- 工具: 统一日志格式 ----
 
-function timestamp() {
-  return chalk.dim(new Date().toLocaleTimeString('zh-CN', { hour12: false }));
+function ts() {
+  return new Date().toLocaleTimeString('zh-CN', { hour12: false });
+}
+
+function logMain(botTag, message) {
+  console.log(`${chalk.dim(ts())} ${botTag} ${message}`);
+}
+
+function logSub(botTag, message) {
+  console.log(`${chalk.dim(ts())} ${botTag} ${chalk.dim('│')} ${message}`);
 }
 
 function section(label) {
@@ -262,7 +270,7 @@ async function handleMessage(msg, botConfig) {
   }
   fullText += buildEnvContext();
 
-  console.log(`\n${chalk.dim('───')} ${timestamp()} ${botTag} [${chalk.green(shortUser)}] ${text ? text.slice(0, 100) : chalk.dim('(media only)')}${bufferedMedia.length > 0 ? chalk.yellow(` +${bufferedMedia.length} buffered media`) : ''}`);
+  logMain(botTag, `[${chalk.green(shortUser)}] ${text ? text.slice(0, 100) : chalk.dim('(media only)')}${bufferedMedia.length > 0 ? chalk.yellow(` +${bufferedMedia.length} buffered media`) : ''}`);
 
   try {
     await sendTyping(fromUserId, contextToken, true, botConfig);
@@ -270,8 +278,7 @@ async function handleMessage(msg, botConfig) {
     if (isResetCommand(text)) {
       resetSession(fromUserId, botConfig.id);
       await sendText(fromUserId, contextToken, 'Conversation reset, start a new session', botConfig);
-      console.log(`  ${chalk.dim('│')} session reset`);
-      return;
+      logSub(botTag, 'session reset');
     }
 
     if (isModelCommand(text)) {
@@ -289,7 +296,7 @@ async function handleMessage(msg, botConfig) {
       if (targetModel) {
         saveSession(fromUserId, botConfig.id, { selectedModel: targetModel });
         await sendText(fromUserId, contextToken, `已切换到 ${targetModel}，下次对话生效。`, botConfig);
-        console.log(`  ${chalk.dim('│')} model switched: ${targetModel}`);
+        logSub(botTag, `model switched: ${targetModel}`);
       } else {
         const currentModel = session.selectedModel || process.env.CLAUDE_MODEL || '(未设置)';
         const providerName = providerConfig?.name || '系统默认';
@@ -325,7 +332,7 @@ async function handleMessage(msg, botConfig) {
         if (target) {
           setSessionProvider(fromUserId, botConfig.id, target.id);
           await sendText(fromUserId, contextToken, `已切换到供应商: ${target.name}`, botConfig);
-          console.log(`  ${chalk.dim('│')} provider switched: ${target.name}`);
+          logSub(botTag, `provider switched: ${target.name}`);
         } else {
           await sendText(fromUserId, contextToken, `未找到供应商: ${arg}\n使用 /providers 查看列表`, botConfig);
         }
@@ -358,7 +365,7 @@ async function handleMessage(msg, botConfig) {
         '  /reset         — 重置对话',
       ].join('\n');
       await sendText(fromUserId, contextToken, help, botConfig);
-      console.log(`  ${chalk.dim('│')} help shown`);
+      logSub(botTag, 'help shown');
       return;
     }
 
@@ -378,7 +385,7 @@ async function handleMessage(msg, botConfig) {
         `  内存占用: ${mem} MB`,
       ];
       await sendText(fromUserId, contextToken, lines.join('\n'), botConfig);
-      console.log(`  ${chalk.dim('│')} status shown`);
+      logSub(botTag, 'status shown');
       return;
     }
 
@@ -396,13 +403,13 @@ async function handleMessage(msg, botConfig) {
         `  缓冲媒体: ${(session.pendingMedia || []).length} 个`,
       ];
       await sendText(fromUserId, contextToken, lines.join('\n'), botConfig);
-      console.log(`  ${chalk.dim('│')} stats shown`);
+      logSub(botTag, 'stats shown');
       return;
     }
 
     const isNew = session.messageCount === 0;
 
-    console.log(chalk.dim(`  ${chalk.dim('│')} session: ${session.claudeSessionId.slice(0, 8)} (msg #${session.messageCount + 1})`));
+    logSub(botTag, `session: ${session.claudeSessionId.slice(0, 8)} (msg #${session.messageCount + 1})`);
 
     let reply;
     let sessionId;
@@ -418,11 +425,12 @@ async function handleMessage(msg, botConfig) {
           botConfig,
           userId: fromUserId,
           botId: botConfig.id,
+          botTag,
         },
       ));
     } catch (claudeErr) {
       if (!isNew && claudeErr.message.includes('No conversation found')) {
-        console.log(`  ${chalk.dim('│')} session lost, creating new one`);
+        logSub(botTag, 'session lost, creating new one');
         const newSession = resetSession(fromUserId, botConfig.id);
         ({ reply, sessionId } = await askClaude(
           newSession.claudeSessionId,
@@ -434,6 +442,7 @@ async function handleMessage(msg, botConfig) {
             botConfig,
             userId: fromUserId,
             botId: botConfig.id,
+            botTag,
           },
         ));
       } else {
@@ -462,9 +471,9 @@ async function handleMessage(msg, botConfig) {
     }
 
     if (cleanReply) {
-      console.log(`  ${chalk.dim('│')} sending ${cleanReply.length} chars to ${shortUser}...`);
+      logSub(botTag, `sending ${cleanReply.length} chars to ${shortUser}...`);
       await sendLongText(fromUserId, contextToken, cleanReply, botConfig);
-      console.log(`  ${chalk.dim('│')} sent`);
+      logSub(botTag, 'sent');
     }
   } catch (err) {
     console.error(`  ${chalk.red('error:')} ${err.message}`);

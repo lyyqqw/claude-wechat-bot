@@ -16,6 +16,7 @@ import { getSessionProviderConfig } from './providers.js';
 const CLAUDE_TIMEOUT = parseInt(process.env.CLAUDE_TIMEOUT || '120000', 10);
 
 const BORDER = chalk.dim('│');
+const BORDER_NONE = chalk.dim('  ');
 
 export function createSessionId() {
   return crypto.randomUUID();
@@ -116,7 +117,12 @@ export async function askClaude(sessionId, userMessage, options = {}) {
     abortController.abort();
   }, CLAUDE_TIMEOUT);
 
-  console.log(chalk.dim(`  ${BORDER} Claude ${modeLabel} (session: ${sessionId.slice(0, 8)})`));
+  // 输出前缀：带 bot 标识，多 Bot 并发时能区分来源
+  const tag = options.botTag || '';
+  const P = (msg) => console.log(`${tag} ${chalk.dim('│')} ${msg}`);
+  const PP = (msg) => console.log(`${tag} ${chalk.dim('│')}   ${msg}`);
+
+  P(`Claude ${modeLabel} (session: ${sessionId.slice(0, 8)})`);
   const startTime = Date.now();
 
   // 供应商配置解析（会话级覆盖）— 提到 try 外以便 finally 块访问
@@ -125,9 +131,9 @@ export async function askClaude(sessionId, userMessage, options = {}) {
     : null;
 
   if (providerConfig) {
-    console.log(chalk.dim(`  ${BORDER} provider: ${providerConfig.name} (${providerConfig.baseUrl})`));
+    P(`provider: ${providerConfig.name} (${providerConfig.baseUrl})`);
   } else if (options.userId) {
-    console.log(chalk.dim(`  ${BORDER} provider: none (using env default)`));
+    P('provider: none (using env default)');
   }
 
   // 在创建 queryOpts 之前修改 process.env，确保 env: { ...process.env } 捕获供应商配置
@@ -197,7 +203,7 @@ export async function askClaude(sessionId, userMessage, options = {}) {
           // ---- 思考过程（单行提示，不动画，防多 Bot 输出交错） ----
           if (delta.type === 'thinking_delta' && delta.thinking) {
             if (!hasThinking) {
-              console.log(chalk.dim(`  ${BORDER} ${chalk.italic('thinking...')}`));
+              P(chalk.italic('thinking...'));
               hasThinking = true;
             }
           }
@@ -211,7 +217,7 @@ export async function askClaude(sessionId, userMessage, options = {}) {
             let nl;
             while ((nl = lineBuf.indexOf('\n')) !== -1) {
               const line = lineBuf.slice(0, nl);
-              console.log(chalk.dim(`  ${BORDER}   ${line}`));
+              PP(line);
               lineBuf = lineBuf.slice(nl + 1);
             }
           }
@@ -238,7 +244,7 @@ export async function askClaude(sessionId, userMessage, options = {}) {
 
     // 刷新残留在行缓冲中的最后一段文本
     if (lineBuf.trim()) {
-      console.log(chalk.dim(`  ${BORDER}   ${lineBuf}`));
+      PP(lineBuf);
     }
 
     if (!reply) {
@@ -247,7 +253,7 @@ export async function askClaude(sessionId, userMessage, options = {}) {
 
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
     const lines = reply.split('\n').length;
-    console.log(chalk.dim(`  ${BORDER} done in ${elapsed}s (${lines} lines, ${reply.length} chars)`));
+    P(`done in ${elapsed}s (${lines} lines, ${reply.length} chars)`);
 
     return { reply, sessionId: resultSessionId };
   } catch (err) {
