@@ -185,8 +185,6 @@ export async function askClaude(sessionId, userMessage, options = {}) {
     let resultSessionId = sessionId;
     let hasThinking = false;
     let hasText = false;
-    let dotIdx = 0;
-    let lastDotTime = 0;
 
     // 实时显示流式内容
     let lineBuf = '';
@@ -196,37 +194,24 @@ export async function askClaude(sessionId, userMessage, options = {}) {
         if (event.type === 'content_block_delta' && event.delta) {
           const delta = event.delta;
 
-          // ---- 思考过程：滚动 .... 动画 ----
+          // ---- 思考过程（单行提示，不动画，防多 Bot 输出交错） ----
           if (delta.type === 'thinking_delta' && delta.thinking) {
             if (!hasThinking) {
-              console.log(chalk.dim(`  ${BORDER} ${chalk.italic('thinking')}`));
+              console.log(chalk.dim(`  ${BORDER} ${chalk.italic('thinking...')}`));
               hasThinking = true;
-              dotIdx = 0;
-              lastDotTime = Date.now();
-              process.stdout.write(chalk.dim(`  ${BORDER}   `));
-            }
-            const now = Date.now();
-            if (now - lastDotTime > 150) {
-              const frames = ['·    ', '··   ', '···  ', '···· ', '·····', ' ····', '  ···', '   ··', '    ·'];
-              process.stdout.write(`\r${chalk.dim(`  ${BORDER}   ${frames[dotIdx]}`)}`);
-              dotIdx = (dotIdx + 1) % frames.length;
-              lastDotTime = now;
             }
           }
 
-          // ---- 逐行输出文本 ----
+          // ---- 逐行输出文本（每条 console.log 原子写入，防交错） ----
           if (delta.type === 'text_delta' && delta.text) {
             if (!hasText) {
-              if (hasThinking) {
-                process.stdout.write(`\r${' '.repeat(20)}\r`);
-              }
               hasText = true;
             }
             lineBuf += delta.text;
             let nl;
             while ((nl = lineBuf.indexOf('\n')) !== -1) {
               const line = lineBuf.slice(0, nl);
-              process.stdout.write(chalk.dim(`  ${BORDER}   ${line}\n`));
+              console.log(chalk.dim(`  ${BORDER}   ${line}`));
               lineBuf = lineBuf.slice(nl + 1);
             }
           }
@@ -253,16 +238,11 @@ export async function askClaude(sessionId, userMessage, options = {}) {
 
     // 刷新残留在行缓冲中的最后一段文本
     if (lineBuf.trim()) {
-      process.stdout.write(chalk.dim(`  ${BORDER}   ${lineBuf}\n`));
+      console.log(chalk.dim(`  ${BORDER}   ${lineBuf}`));
     }
 
     if (!reply) {
       throw new Error('Claude returned empty response');
-    }
-
-    // 如果 thinking 了但最终没有文本输出，清理 dots 行
-    if (hasThinking && !hasText) {
-      process.stdout.write(`\r${' '.repeat(20)}\r`);
     }
 
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
