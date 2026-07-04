@@ -55,7 +55,7 @@ function ProviderCard({
 const PRESETS = [
   { name: 'DeepSeek', baseUrl: 'https://api.deepseek.com/anthropic', models: 'deepseek-v4-flash, deepseek-v4-pro' },
   { name: 'SiliconFlow', baseUrl: 'https://api.siliconflow.cn/v1/anthropic', models: '' },
-  { name: '智谱 GLM', baseUrl: 'https://open.bigmodel.cn/api/paas/v4/anthropic', models: '' },
+  { name: '智谱 GLM', baseUrl: 'https://open.bigmodel.cn/api/anthropic', models: '' },
   { name: '阿里百炼', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/anthropic', models: '' },
   { name: 'MiniMax', baseUrl: 'https://api.minimax.chat/v1/anthropic', models: '' },
   { name: '火山方舟', baseUrl: 'https://ark.cn-beijing.volces.com/api/v3/anthropic', models: '' },
