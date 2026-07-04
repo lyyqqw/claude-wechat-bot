@@ -19,8 +19,8 @@ import {
   setClaudeSessionId, addConvSSEClient,
 } from '../conversations.js';
 import {
-  loadProviders, getProvider, addProvider, updateProvider, deleteProvider,
-  setSessionProvider, getSessionProviderConfig, getSessionProviderName,
+  loadProviders, addProvider, updateProvider, deleteProvider,
+  setSessionProvider, getSessionProviderConfig,
   fetchModelsFromProvider, testProviderConnection,
 } from '../providers.js';
 
@@ -270,6 +270,17 @@ export function createPanel() {
     }
   });
 
+  // 注意：session 路由必须在 :id 参数路由之前注册，防止 Express 将 "session" 匹配为 :id
+  app.get('/api/providers/session/:userId/:botId', (req, res) => {
+    const { userId, botId } = req.params;
+    const config = getSessionProviderConfig(userId, botId);
+    const allProviders = loadProviders();
+    res.json({
+      currentProvider: config ? { id: config.id, name: config.name, models: config.models } : null,
+      availableProviders: allProviders.map(p => ({ id: p.id, name: p.name, models: p.models })),
+    });
+  });
+
   app.put('/api/providers/:id', (req, res) => {
     try {
       const provider = updateProvider(req.params.id, req.body || {});
@@ -299,16 +310,6 @@ export function createPanel() {
     } catch (err) {
       res.status(400).json({ error: err.message });
     }
-  });
-
-  app.get('/api/providers/session/:userId/:botId', (req, res) => {
-    const { userId, botId } = req.params;
-    const config = getSessionProviderConfig(userId, botId);
-    const allProviders = loadProviders();
-    res.json({
-      currentProvider: config ? { id: config.id, name: config.name, models: config.models } : null,
-      availableProviders: allProviders.map(p => ({ id: p.id, name: p.name, models: p.models })),
-    });
   });
 
   app.post('/api/providers/test', async (req, res) => {
