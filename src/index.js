@@ -24,7 +24,7 @@ import { DOTENV_PATH, MEDIA_INCOMING_DIR, ensureDataDirs } from './paths.js';
 import { processIncomingMedia, sendFileToUser } from './cdn.js';
 import { saveMessage, saveContextToken, sendReply } from './conversations.js';
 import {
-  loadProviders, getProvider, setSessionProvider,
+  loadProviders, setSessionProvider,
   getSessionProviderName, getSessionProviderConfig
 } from './providers.js';
 
