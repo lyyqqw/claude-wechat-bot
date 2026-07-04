@@ -84,6 +84,8 @@ function logSub(botTag, message) {
   console.log(`${chalk.dim(ts())} ${botTag} ${chalk.dim('│')} ${message}`);
 }
 
+// askClaude 内建的 P/PP 也使用相同的 ts() + botTag 格式
+
 function section(label) {
   return chalk.cyan(`[${label}]`);
 }

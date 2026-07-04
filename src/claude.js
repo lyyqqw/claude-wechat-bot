@@ -117,10 +117,11 @@ export async function askClaude(sessionId, userMessage, options = {}) {
     abortController.abort();
   }, CLAUDE_TIMEOUT);
 
-  // 输出前缀：带 bot 标识，多 Bot 并发时能区分来源
+  // 输出前缀：带时间 + bot 标识，多 Bot 并发时能区分来源
   const tag = options.botTag || '';
-  const P = (msg) => console.log(`${tag} ${chalk.dim('│')} ${msg}`);
-  const PP = (msg) => console.log(`${tag} ${chalk.dim('│')}   ${msg}`);
+  const ts = () => chalk.dim(new Date().toLocaleTimeString('zh-CN', { hour12: false }));
+  const P = (msg) => console.log(`${ts()} ${tag} ${chalk.dim('│')} ${msg}`);
+  const PP = (msg) => console.log(`${ts()} ${tag} ${chalk.dim('│')}   ${msg}`);
 
   P(`Claude ${modeLabel} (session: ${sessionId.slice(0, 8)})`);
   const startTime = Date.now();
