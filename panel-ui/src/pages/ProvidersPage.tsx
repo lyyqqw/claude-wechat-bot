@@ -264,7 +264,7 @@ export default function ProvidersPage() {
                 {testResult && (
                   <div style={{ marginTop: 4, fontSize: 12, color: testResult.success ? 'var(--accent)' : 'var(--red)' }}>
                     {testResult.success
-                      ? `连接成功 (${testResult.latency}ms)`
+                      ? `连接成功 (${testResult.latency}ms)${testResult.note ? ' · ' + testResult.note : ''}`
                       : `连接失败: ${testResult.error} (${testResult.latency}ms)`}
                   </div>
                 )}

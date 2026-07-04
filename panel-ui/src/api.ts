@@ -231,7 +231,7 @@ export async function fetchSessionProviderInfo(userId: string, botId: string): P
   return request<SessionProviderInfo>(`/providers/session/${encodeURIComponent(userId)}/${encodeURIComponent(botId)}`);
 }
 
-export async function testProviderConnection(apiKey: string, baseUrl: string): Promise<{ success: boolean; latency: number; error?: string }> {
+export async function testProviderConnection(apiKey: string, baseUrl: string): Promise<{ success: boolean; latency: number; error?: string; note?: string }> {
   return request('/providers/test', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

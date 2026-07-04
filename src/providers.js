@@ -127,14 +127,32 @@ export async function fetchModelsFromProvider(baseUrl, apiKey) {
 export async function testProviderConnection(baseUrl, apiKey) {
   const start = Date.now();
   try {
-    const url = baseUrl.replace(/\/+$/, '') + '/v1/models';
-    const res = await fetch(url, {
+    const cleanUrl = baseUrl.replace(/\/+$/, '');
+    // 对 Anthropic 兼容接口，直接 GET 根路径即可验证连通性
+    // 任何 HTTP 响应（即使 401/403/405）都说明连接正常
+    const res = await fetch(cleanUrl, {
       headers: { 'Authorization': `Bearer ${apiKey}` },
       signal: AbortSignal.timeout(10000),
     });
     const latency = Date.now() - start;
-    if (!res.ok) {
-      return { success: false, latency, error: `HTTP ${res.status} ${res.statusText}` };
+    // 404 可能是路径问题，尝试 /v1/models 作为备选
+    if (res.status === 404) {
+      const fallback = await fetch(cleanUrl + '/v1/models', {
+        headers: { 'Authorization': `Bearer ${apiKey}` },
+        signal: AbortSignal.timeout(5000),
+      });
+      const fallbackLatency = Date.now() - start;
+      if (fallback.ok || (fallback.status >= 400 && fallback.status < 500)) {
+        return { success: true, latency: fallbackLatency };
+      }
+      return { success: false, latency: fallbackLatency, error: `HTTP ${fallback.status}` };
+    }
+    // 401/403 = 服务器可达但认证失败 — 连接测试通过
+    if (res.status === 401 || res.status === 403) {
+      return { success: true, latency, note: '服务器可达（认证信息待验证）' };
+    }
+    if (!res.ok && res.status !== 405) {
+      return { success: false, latency, error: `HTTP ${res.status}` };
     }
     return { success: true, latency };
   } catch (err) {
