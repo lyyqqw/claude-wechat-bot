@@ -163,20 +163,13 @@ export async function askClaude(sessionId, userMessage, options = {}) {
       queryOpts.options.resume = sessionId;
     }
 
-    // SDK 在 query() 调用时从 process.env 读取 ANTHROPIC_BASE_URL 和 ANTHROPIC_AUTH_TOKEN。
-    // 在 query() 前覆盖 process.env，获取 generator 后立即恢复。
+    // SDK 惰性读取 process.env，因此 env 需覆盖整个流式迭代期间
     const prevBaseUrl = process.env.ANTHROPIC_BASE_URL;
     const prevAuthToken = process.env.ANTHROPIC_AUTH_TOKEN;
-    let generator;
-    try {
-      if (providerConfig?.baseUrl) process.env.ANTHROPIC_BASE_URL = providerConfig.baseUrl;
-      if (providerConfig?.apiKey) process.env.ANTHROPIC_AUTH_TOKEN = providerConfig.apiKey;
-      generator = query(queryOpts);
-    } finally {
-      // 立即恢复，不影响其他并发 Bot
-      if (providerConfig?.baseUrl) process.env.ANTHROPIC_BASE_URL = prevBaseUrl;
-      if (providerConfig?.apiKey) process.env.ANTHROPIC_AUTH_TOKEN = prevAuthToken;
-    }
+    if (providerConfig?.baseUrl) process.env.ANTHROPIC_BASE_URL = providerConfig.baseUrl;
+    if (providerConfig?.apiKey) process.env.ANTHROPIC_AUTH_TOKEN = providerConfig.apiKey;
+
+    const generator = query(queryOpts);
 
     let reply = '';
     let resultSessionId = sessionId;
@@ -281,5 +274,8 @@ export async function askClaude(sessionId, userMessage, options = {}) {
     throw err;
   } finally {
     clearTimeout(timer);
+    // 恢复 process.env（避免影响其他并发 Bot 轮询）
+    if (providerConfig?.baseUrl) process.env.ANTHROPIC_BASE_URL = prevBaseUrl;
+    if (providerConfig?.apiKey) process.env.ANTHROPIC_AUTH_TOKEN = prevAuthToken;
   }
 }
