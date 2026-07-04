@@ -159,7 +159,17 @@ export async function askClaude(sessionId, userMessage, options = {}) {
         systemPrompt: options.systemPrompt
           ? { type: 'preset', preset: 'claude_code', append: options.systemPrompt }
           : undefined,
+        // 传递给子进程的环境变量
         env: { ...process.env },
+        // flag settings 层，优先级高于 ~/.claude/settings.json 中的 env 段
+        ...(providerConfig?.baseUrl || providerConfig?.apiKey ? {
+          settings: {
+            env: {
+              ...(providerConfig?.baseUrl && { ANTHROPIC_BASE_URL: providerConfig.baseUrl }),
+              ...(providerConfig?.apiKey && { ANTHROPIC_AUTH_TOKEN: providerConfig.apiKey }),
+            },
+          },
+        } : {}),
       },
     };
 
