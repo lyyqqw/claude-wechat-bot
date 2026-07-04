@@ -128,33 +128,30 @@ export async function testProviderConnection(baseUrl, apiKey) {
   const start = Date.now();
   try {
     const cleanUrl = baseUrl.replace(/\/+$/, '');
-    // 对 Anthropic 兼容接口，直接 GET 根路径即可验证连通性
-    // 任何 HTTP 响应（即使 401/403/405）都说明连接正常
-    const res = await fetch(cleanUrl, {
-      headers: { 'Authorization': `Bearer ${apiKey}` },
+    // Anthropic 兼容接口统一使用 /v1/messages 端点
+    // 发送轻量 POST 请求，预期返回 400（缺少参数）或 401（认证失败）
+    const res = await fetch(cleanUrl + '/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(apiKey ? { 'x-api-key': apiKey, 'Authorization': `Bearer ${apiKey}` } : {}),
+      },
+      body: JSON.stringify({ model: 'test', max_tokens: 1, messages: [] }),
       signal: AbortSignal.timeout(10000),
     });
     const latency = Date.now() - start;
-    // 404 可能是路径问题，尝试 /v1/models 作为备选
-    if (res.status === 404) {
-      const fallback = await fetch(cleanUrl + '/v1/models', {
-        headers: { 'Authorization': `Bearer ${apiKey}` },
-        signal: AbortSignal.timeout(5000),
-      });
-      const fallbackLatency = Date.now() - start;
-      if (fallback.ok || (fallback.status >= 400 && fallback.status < 500)) {
-        return { success: true, latency: fallbackLatency };
-      }
-      return { success: false, latency: fallbackLatency, error: `HTTP ${fallback.status}` };
+    // 400 = 端点存在（请求格式问题），连接正常
+    if (res.status === 400) {
+      return { success: true, latency };
     }
-    // 401/403 = 服务器可达但认证失败 — 连接测试通过
-    if (res.status === 401 || res.status === 403) {
-      return { success: true, latency, note: '服务器可达（认证信息待验证）' };
+    // 401 = 服务器可达，认证失败
+    if (res.status === 401) {
+      return { success: true, latency, note: '服务器可达（API Key 无效）' };
     }
-    if (!res.ok && res.status !== 405) {
-      return { success: false, latency, error: `HTTP ${res.status}` };
+    if (res.ok) {
+      return { success: true, latency };
     }
-    return { success: true, latency };
+    return { success: false, latency, error: `HTTP ${res.status}` };
   } catch (err) {
     return { success: false, latency: Date.now() - start, error: err.message };
   }
