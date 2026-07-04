@@ -8,12 +8,13 @@ import {
 } from '../api';
 
 function ProviderCard({
-  provider, onEdit, onDelete, onFetchModels,
+  provider, onEdit, onDelete, onFetchModels, deleting,
 }: {
   provider: ProviderData;
   onEdit: (p: ProviderData) => void;
   onDelete: (p: ProviderData, el: HTMLElement | null) => void;
   onFetchModels: (p: ProviderData) => void;
+  deleting: boolean;
 }) {
   return (
     <div className="bot-card gsap-card">
@@ -25,7 +26,7 @@ function ProviderCard({
         <div className="btn-group">
           <button className="btn btn-ghost" onClick={() => onEdit(provider)}>编辑</button>
           <button className="btn btn-ghost" onClick={() => onFetchModels(provider)}>探测模型</button>
-          <button className="btn btn-danger" onClick={e => onDelete(provider, e.currentTarget.closest('.bot-card') as HTMLElement)}>删除</button>
+          <button className="btn btn-danger" onClick={e => onDelete(provider, e.currentTarget.closest('.bot-card') as HTMLElement)} disabled={deleting}>删除</button>
         </div>
       </div>
       <div className="bot-meta">
@@ -69,6 +70,7 @@ export default function ProvidersPage() {
   const [testResult, setTestResult] = useState<{ success: boolean; latency: number; error?: string } | null>(null);
   const [testing, setTesting] = useState(false);
   const [fetchingModels, setFetchingModels] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
 
   const load = async () => {
@@ -124,6 +126,7 @@ export default function ProvidersPage() {
 
   const handleDelete = async (provider: ProviderData, el: HTMLElement | null) => {
     if (!confirm(`确定删除 "${provider.name}"？`)) return;
+    setDeleting(provider.id);
     if (el) {
       await new Promise<void>(r => gsap.to(el, { autoAlpha: 0, scale: 0.9, height: 0, marginBottom: 0, padding: 0, duration: 0.3, ease: 'power2.in', onComplete: r }));
     }
@@ -132,6 +135,8 @@ export default function ProvidersPage() {
       setProviders(p => p.filter(b => b.id !== provider.id));
     } catch (err) {
       alert('删除失败: ' + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setDeleting(null);
     }
   };
 
@@ -267,6 +272,7 @@ export default function ProvidersPage() {
               onEdit={openEdit}
               onDelete={handleDelete}
               onFetchModels={handleFetchModels}
+              deleting={deleting === provider.id}
             />
           ))}
         </div>

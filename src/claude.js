@@ -73,22 +73,6 @@ export function parseModelCommand(text, models) {
   return found ? found.id : null;
 }
 
-/**
- * 格式化模型列表文本
- */
-export function formatModelList(models, currentModel) {
-  const lines = ['可用模型：'];
-  for (const m of models) {
-    const marker = m.id === currentModel ? ' ← 当前' : '';
-    lines.push(`  ${m.id}${marker}`);
-  }
-  lines.push('');
-  const defaultModel = process.env.CLAUDE_MODEL || '(未设置)';
-  lines.push(`默认: ${defaultModel}`);
-  lines.push('切换: /model <模型名>');
-  return lines.join('\n');
-}
-
 // ---- Bot 工作目录隔离 ----
 
 const BOT_CWD_BASE = path.join(DATA_DIR, 'bot-cwd');

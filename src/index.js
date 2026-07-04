@@ -18,7 +18,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'
 
 import { login, getBots } from './auth.js';
 import { getUpdates, sendText, sendTyping, extractText, extractMedia, isGroupMessage } from './ilink.js';
-import { askClaude, isResetCommand, isHelpCommand, isStatusCommand, isModelCommand, parseModelCommand, formatModelList, fetchModels } from './claude.js';
+import { askClaude, isResetCommand, isHelpCommand, isStatusCommand, isModelCommand, parseModelCommand, fetchModels } from './claude.js';
 import { getOrCreateSession, resetSession, incrementMessageCount, saveSession, cleanExpiredSessions, getSessionCount, getBotSessionCount } from './session.js';
 import { DOTENV_PATH, MEDIA_INCOMING_DIR, ensureDataDirs } from './paths.js';
 import { processIncomingMedia, sendFileToUser } from './cdn.js';

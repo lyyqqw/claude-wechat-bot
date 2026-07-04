@@ -98,11 +98,13 @@ export function incrementMessageCount(userId, botId) {
  */
 export function resetSession(userId, botId) {
   const sp = sessionPath(botId, userId);
-  // 保留用户的模型选择
-  let selectedModel;
+  // 保留用户的模型和供应商选择
+  let selectedModel, providerId;
   try {
     const raw = fs.readFileSync(sp, 'utf-8');
-    selectedModel = JSON.parse(raw).selectedModel;
+    const s = JSON.parse(raw);
+    selectedModel = s.selectedModel;
+    providerId = s.providerId;
   } catch {}
   const session = {
     userId,
@@ -111,6 +113,7 @@ export function resetSession(userId, botId) {
     messageCount: 0,
     pendingMedia: [],
     selectedModel,
+    providerId,
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
