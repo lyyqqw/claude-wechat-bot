@@ -347,6 +347,20 @@ html, body, #root {
   overflow: hidden;
   margin-bottom: 24px;
 }
+.session-provider-select {
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px 6px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  outline: none;
+  max-width: 120px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.session-provider-select:focus { border-color: var(--accent); }
 .session-row {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr 1.2fr 1.2fr 1.5fr;

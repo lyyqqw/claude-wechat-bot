@@ -219,6 +219,14 @@ export async function activateProvider(id: string, userId: string, botId: string
   });
 }
 
+export async function clearSessionProvider(userId: string, botId: string): Promise<void> {
+  await request('/providers/clear-session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId, botId }),
+  });
+}
+
 export async function fetchSessionProviderInfo(userId: string, botId: string): Promise<SessionProviderInfo> {
   return request<SessionProviderInfo>(`/providers/session/${encodeURIComponent(userId)}/${encodeURIComponent(botId)}`);
 }

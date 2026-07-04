@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
-import { fetchSessions, fetchProviders, type SessionData, type ProviderData } from '../api';
+import { fetchSessions, fetchProviders, activateProvider, clearSessionProvider, type SessionData, type ProviderData } from '../api';
 
 function timeAgo(ms: number): string {
   const min = Math.round(ms / 60000);
@@ -63,14 +63,36 @@ export default function SessionsPage() {
             <div className="session-cell">最后活动</div>
           </div>
           {sessions.map((s, i) => {
-            const provider = providers.find(p => p.id === s.providerId);
+            const currentProvider = providers.find(p => p.id === s.providerId);
             return (
               <div key={i} className="session-row gsap-row">
                 <div className="session-cell mono" title={s.userId}>{s.userId?.split('@')[0] || '—'}</div>
                 <div className="session-cell">{s.botId || '—'}</div>
                 <div className="session-cell mono">{s.messageCount}</div>
                 <div className="session-cell">{s.selectedModel || '默认'}</div>
-                <div className="session-cell">{provider?.name || '系统默认'}</div>
+                <div className="session-cell">
+                  <select className="session-provider-select"
+                    value={s.providerId || ''}
+                    onChange={async e => {
+                      const val = e.target.value;
+                      try {
+                        if (val) {
+                          await activateProvider(val, s.userId, s.botId);
+                        } else {
+                          await clearSessionProvider(s.userId, s.botId);
+                        }
+                        const updated = await fetchSessions();
+                        setSessions(updated);
+                      } catch (err) {
+                        alert('切换失败: ' + (err instanceof Error ? err.message : String(err)));
+                      }
+                    }}>
+                    <option value="">系统默认</option>
+                    {providers.map(p => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                </div>
                 <div className="session-cell mono">{timeAgo(s.age)}</div>
               </div>
             );

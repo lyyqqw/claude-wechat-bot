@@ -51,6 +51,18 @@ function ProviderCard({
   );
 }
 
+// 国内主流供应商预设模板（Anthropic 兼容接口）
+const PRESETS = [
+  { name: 'DeepSeek', baseUrl: 'https://api.deepseek.com/anthropic', models: 'deepseek-v4-flash, deepseek-v4-pro' },
+  { name: 'SiliconFlow', baseUrl: 'https://api.siliconflow.cn/v1/anthropic', models: '' },
+  { name: '智谱 GLM', baseUrl: 'https://open.bigmodel.cn/api/paas/v4/anthropic', models: '' },
+  { name: '阿里百炼', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/anthropic', models: '' },
+  { name: 'MiniMax', baseUrl: 'https://api.minimax.chat/v1/anthropic', models: '' },
+  { name: '火山方舟', baseUrl: 'https://ark.cn-beijing.volces.com/api/v3/anthropic', models: '' },
+  { name: 'Moonshot', baseUrl: 'https://api.moonshot.cn/anthropic', models: '' },
+  { name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1/anthropic', models: '' },
+];
+
 interface FormData {
   name: string;
   apiKey: string;
@@ -196,6 +208,21 @@ export default function ProvidersPage() {
             <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16 }}>
               {editing ? '编辑供应商' : '添加供应商'}
             </h2>
+
+            {!editing && (
+              <div style={{ marginBottom: 14 }}>
+                <div style={{ fontSize: 11, color: 'var(--text-dim)', marginBottom: 6 }}>快速添加（点击自动填入配置）</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                  {PRESETS.map(p => (
+                    <button key={p.name} className="btn btn-ghost"
+                      style={{ fontSize: 11, padding: '3px 8px' }}
+                      onClick={() => setForm({ name: p.name, apiKey: form.apiKey, baseUrl: p.baseUrl, models: p.models })}>
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>

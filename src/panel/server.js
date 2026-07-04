@@ -312,6 +312,16 @@ export function createPanel() {
     }
   });
 
+  // 清除会话的供应商配置（恢复系统默认）
+  app.post('/api/providers/clear-session', (req, res) => {
+    const { userId, botId } = req.body || {};
+    if (!userId || !botId) {
+      return res.status(400).json({ error: 'userId and botId required' });
+    }
+    setSessionProvider(userId, botId, null);
+    res.json({ ok: true });
+  });
+
   app.post('/api/providers/test', async (req, res) => {
     const { apiKey, baseUrl } = req.body || {};
     if (!apiKey || !baseUrl) {
