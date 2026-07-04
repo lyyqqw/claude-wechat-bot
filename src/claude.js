@@ -185,19 +185,18 @@ export async function askClaude(sessionId, userMessage, options = {}) {
     let resultSessionId = sessionId;
     let hasThinking = false;
     let hasText = false;
-    let showedFirstPreview = false;
-    let firstPreviewBuffer = '';
     let dotIdx = 0;
     let lastDotTime = 0;
 
     // 实时显示流式内容
+    let lineBuf = '';
     for await (const message of generator) {
       if (message.type === 'stream_event') {
         const event = message.event;
         if (event.type === 'content_block_delta' && event.delta) {
           const delta = event.delta;
 
-          // ---- 思考过程：滚动 .... 动画，不输出实际思考内容 ----
+          // ---- 思考过程：滚动 .... 动画 ----
           if (delta.type === 'thinking_delta' && delta.thinking) {
             if (!hasThinking) {
               console.log(chalk.dim(`  ${BORDER} ${chalk.italic('thinking')}`));
@@ -206,40 +205,29 @@ export async function askClaude(sessionId, userMessage, options = {}) {
               lastDotTime = Date.now();
               process.stdout.write(chalk.dim(`  ${BORDER}   `));
             }
-            // 每 150ms 滚动一帧
             const now = Date.now();
             if (now - lastDotTime > 150) {
-              const frames = [
-                '·    ', '··   ', '···  ', '···· ',
-                '·····', ' ····', '  ···', '   ··', '    ·',
-              ];
+              const frames = ['·    ', '··   ', '···  ', '···· ', '·····', ' ····', '  ···', '   ··', '    ·'];
               process.stdout.write(`\r${chalk.dim(`  ${BORDER}   ${frames[dotIdx]}`)}`);
               dotIdx = (dotIdx + 1) % frames.length;
               lastDotTime = now;
             }
           }
 
-          // ---- 文本输出 ----
+          // ---- 逐行输出文本 ----
           if (delta.type === 'text_delta' && delta.text) {
             if (!hasText) {
               if (hasThinking) {
-                // 清除滚动 dots 所在行
                 process.stdout.write(`\r${' '.repeat(20)}\r`);
-                process.stdout.write(chalk.dim(`  ${BORDER} ${chalk.italic('response')}\n`));
               }
               hasText = true;
             }
-
-            // 首段预览（缓冲至 ~15 字符或换行后输出，避免逐字换行）
-            if (!showedFirstPreview) {
-              firstPreviewBuffer += delta.text;
-              if (firstPreviewBuffer.length >= 15 || firstPreviewBuffer.includes('\n')) {
-                const display = firstPreviewBuffer.split('\n')[0].slice(0, 80).trim();
-                if (display) {
-                  process.stdout.write(chalk.dim(`  ${BORDER}   ${display}\n`));
-                }
-                showedFirstPreview = true;
-              }
+            lineBuf += delta.text;
+            let nl;
+            while ((nl = lineBuf.indexOf('\n')) !== -1) {
+              const line = lineBuf.slice(0, nl);
+              process.stdout.write(chalk.dim(`  ${BORDER}   ${line}\n`));
+              lineBuf = lineBuf.slice(nl + 1);
             }
           }
         }
@@ -261,6 +249,11 @@ export async function askClaude(sessionId, userMessage, options = {}) {
           throw new Error(errMsg);
         }
       }
+    }
+
+    // 刷新残留在行缓冲中的最后一段文本
+    if (lineBuf.trim()) {
+      process.stdout.write(chalk.dim(`  ${BORDER}   ${lineBuf}\n`));
     }
 
     if (!reply) {
