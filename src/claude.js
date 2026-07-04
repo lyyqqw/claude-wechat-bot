@@ -130,10 +130,14 @@ export async function askClaude(sessionId, userMessage, options = {}) {
     console.log(chalk.dim(`  ${BORDER} provider: none (using env default)`));
   }
 
+  // 在创建 queryOpts 之前修改 process.env，确保 env: { ...process.env } 捕获供应商配置
   const prevBaseUrl = process.env.ANTHROPIC_BASE_URL;
   const prevAuthToken = process.env.ANTHROPIC_AUTH_TOKEN;
+  if (providerConfig?.baseUrl) process.env.ANTHROPIC_BASE_URL = providerConfig.baseUrl;
+  if (providerConfig?.apiKey) process.env.ANTHROPIC_AUTH_TOKEN = providerConfig.apiKey;
 
   try {
+
     const modelId = options.model
       || (providerConfig && providerConfig.models[0])
       || process.env.CLAUDE_MODEL
@@ -164,12 +168,6 @@ export async function askClaude(sessionId, userMessage, options = {}) {
     } else {
       queryOpts.options.resume = sessionId;
     }
-
-    // SDK 惰性读取 process.env，因此 env 需覆盖整个流式迭代期间
-    const prevBaseUrl = process.env.ANTHROPIC_BASE_URL;
-    const prevAuthToken = process.env.ANTHROPIC_AUTH_TOKEN;
-    if (providerConfig?.baseUrl) process.env.ANTHROPIC_BASE_URL = providerConfig.baseUrl;
-    if (providerConfig?.apiKey) process.env.ANTHROPIC_AUTH_TOKEN = providerConfig.apiKey;
 
     const generator = query(queryOpts);
 
