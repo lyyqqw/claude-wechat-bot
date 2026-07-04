@@ -137,20 +137,7 @@ export async function askClaude(sessionId, userMessage, options = {}) {
       || process.env.CLAUDE_MODEL
       || undefined;
     const realCwd = process.cwd();
-    // Bot 专属 cwd：每个 Bot 有独立的 ~/.claude/projects/<hash>/memory/
     const botCwd = options.botConfig?.id ? ensureBotCwd(options.botConfig.id) : realCwd;
-
-    // SDK 读取的是 process.env，不是 options.env
-    // 因此直接覆盖 process.env，调用 query() 后再恢复
-    const prevEnv = {};
-    if (providerConfig?.baseUrl) {
-      prevEnv.ANTHROPIC_BASE_URL = process.env.ANTHROPIC_BASE_URL;
-      process.env.ANTHROPIC_BASE_URL = providerConfig.baseUrl;
-    }
-    if (providerConfig?.apiKey) {
-      prevEnv.ANTHROPIC_AUTH_TOKEN = process.env.ANTHROPIC_AUTH_TOKEN;
-      process.env.ANTHROPIC_AUTH_TOKEN = providerConfig.apiKey;
-    }
 
     const queryOpts = {
       prompt: userMessage,
@@ -160,17 +147,13 @@ export async function askClaude(sessionId, userMessage, options = {}) {
         ...(modelId && { model: modelId }),
         effort: 'low',
         cwd: botCwd,
-        // 确保 Bot 仍能访问项目目录下的文件
         additionalDirectories: botCwd !== realCwd ? [realCwd] : undefined,
         abortController,
         includePartialMessages: true,
         systemPrompt: options.systemPrompt
           ? { type: 'preset', preset: 'claude_code', append: options.systemPrompt }
           : undefined,
-        env: {
-          ...process.env,
-          ...(process.env.ANTHROPIC_API_KEY && { ANTHROPIC_AUTH_TOKEN: process.env.ANTHROPIC_API_KEY }),
-        },
+        env: { ...process.env },
       },
     };
 
@@ -180,7 +163,21 @@ export async function askClaude(sessionId, userMessage, options = {}) {
       queryOpts.options.resume = sessionId;
     }
 
-    const generator = query(queryOpts);
+    // SDK 在 query() 调用时从 process.env 读取 ANTHROPIC_BASE_URL 和 ANTHROPIC_AUTH_TOKEN。
+    // 在 query() 前覆盖 process.env，获取 generator 后立即恢复。
+    const prevBaseUrl = process.env.ANTHROPIC_BASE_URL;
+    const prevAuthToken = process.env.ANTHROPIC_AUTH_TOKEN;
+    let generator;
+    try {
+      if (providerConfig?.baseUrl) process.env.ANTHROPIC_BASE_URL = providerConfig.baseUrl;
+      if (providerConfig?.apiKey) process.env.ANTHROPIC_AUTH_TOKEN = providerConfig.apiKey;
+      generator = query(queryOpts);
+    } finally {
+      // 立即恢复，不影响其他并发 Bot
+      if (providerConfig?.baseUrl) process.env.ANTHROPIC_BASE_URL = prevBaseUrl;
+      if (providerConfig?.apiKey) process.env.ANTHROPIC_AUTH_TOKEN = prevAuthToken;
+    }
+
     let reply = '';
     let resultSessionId = sessionId;
     let hasThinking = false;
@@ -284,12 +281,5 @@ export async function askClaude(sessionId, userMessage, options = {}) {
     throw err;
   } finally {
     clearTimeout(timer);
-    // 恢复 process.env
-    if ('ANTHROPIC_BASE_URL' in prevEnv) {
-      process.env.ANTHROPIC_BASE_URL = prevEnv.ANTHROPIC_BASE_URL;
-    }
-    if ('ANTHROPIC_AUTH_TOKEN' in prevEnv) {
-      process.env.ANTHROPIC_AUTH_TOKEN = prevEnv.ANTHROPIC_AUTH_TOKEN;
-    }
   }
 }
