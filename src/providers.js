@@ -103,7 +103,16 @@ export function setSessionProvider(userId, botId, providerId) {
     const provider = getProvider(providerId);
     if (!provider) throw new Error(`Provider ${providerId} not found`);
   }
-  saveSession(userId, botId, { providerId });
+  // 切换供应商时，检查当前模型是否在新供应商的模型列表中
+  const session = getOrCreateSession(userId, botId);
+  let selectedModel = session.selectedModel;
+  if (providerId && selectedModel) {
+    const provider = getProvider(providerId);
+    if (provider && !provider.models.includes(selectedModel)) {
+      selectedModel = undefined;
+    }
+  }
+  saveSession(userId, botId, { providerId, selectedModel });
   return true;
 }
 
