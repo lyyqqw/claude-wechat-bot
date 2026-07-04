@@ -34,6 +34,7 @@ export const QR_IMAGE_PATH = path.join(DATA_DIR, 'qrcode.png');
 export const DOTENV_PATH = path.join(DATA_DIR, '.env');
 export const MEDIA_DIR = path.join(DATA_DIR, 'media');
 export const MEDIA_INCOMING_DIR = path.join(MEDIA_DIR, 'incoming');
+export const PROVIDERS_PATH = path.join(DATA_DIR, 'providers.json');
 
 export function ensureDataDirs() {
   for (const dir of [DATA_DIR, SESSIONS_DIR, MEDIA_DIR, MEDIA_INCOMING_DIR]) {
