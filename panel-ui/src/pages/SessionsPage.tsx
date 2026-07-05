@@ -13,7 +13,8 @@ function ProviderDropdown({
   botId: string;
   onSwitch: () => Promise<void>;
 }) {
-  const [open, setOpen] = useState(true); // debug: default open to test
+  const [open, setOpen] = useState(false);
+  const btnRef = useRef<HTMLButtonElement>(null);
   const ref = useRef<HTMLDivElement>(null);
   const toggleOpen = () => setOpen(prev => !prev);
 
@@ -45,20 +46,22 @@ function ProviderDropdown({
   };
 
   return (
-    <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
-      <button className="btn btn-ghost" style={{ fontSize: 12, padding: '3px 8px', minWidth: 80, textAlign: 'left', justifyContent: 'space-between', gap: 4 }}
+    <div ref={ref} style={{ display: 'inline-block' }}>
+      <button ref={btnRef} className="btn btn-ghost" style={{ fontSize: 12, padding: '3px 8px', minWidth: 80, textAlign: 'left', justifyContent: 'space-between', gap: 4 }}
         onClick={toggleOpen} type="button">
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 80, display: 'inline-block' }}>{label}</span>
         <svg width="8" height="6" viewBox="0 0 8 6" fill="none" style={{ flexShrink: 0, transition: 'transform 0.15s', transform: open ? 'rotate(180deg)' : undefined }}>
           <path d="M1 1.5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
-      {open && (
+      {open && btnRef.current && (
         <div style={{
-          position: 'absolute', top: '100%', left: 0, zIndex: 100, minWidth: 140,
+          position: 'fixed', zIndex: 1000, minWidth: 150,
+          top: btnRef.current.getBoundingClientRect().bottom + 2,
+          left: btnRef.current.getBoundingClientRect().left,
           background: 'var(--bg-surface)', border: '1px solid var(--border)',
           borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-elevated)',
-          padding: 4, marginTop: 2,
+          padding: 4,
         }}>
           <div className="session-provider-option" data-selected={!value}
             onClick={() => handleSelect('')}>
