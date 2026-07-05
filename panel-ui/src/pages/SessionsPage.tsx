@@ -14,19 +14,36 @@ function ProviderDropdown({
   onSwitch: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState({ top: 0, left: 0 });
   const btnRef = useRef<HTMLButtonElement>(null);
-  const ref = useRef<HTMLDivElement>(null);
-  const toggleOpen = () => setOpen(prev => !prev);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const toggleOpen = () => {
+    if (!open && btnRef.current) {
+      const r = btnRef.current.getBoundingClientRect();
+      setPos({ top: r.bottom + 2, left: r.left });
+    }
+    setOpen(prev => !prev);
+  };
 
   // 点击外部关闭
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (menuRef.current && !menuRef.current.contains(e.target as Node) &&
+          btnRef.current && !btnRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
+
+  // 入场动画
+  useGSAP(() => {
+    if (!open || !menuRef.current) return;
+    gsap.fromTo(menuRef.current, { autoAlpha: 0, y: -4 }, { autoAlpha: 1, y: 0, duration: 0.15, ease: 'power2.out' });
+  }, { dependencies: [open], revertOnUpdate: true });
 
   const current = providers.find(p => p.id === value);
   const label = current?.name || '系统默认';
@@ -46,7 +63,7 @@ function ProviderDropdown({
   };
 
   return (
-    <div ref={ref} style={{ display: 'inline-block' }}>
+    <div style={{ display: 'inline-block' }}>
       <button ref={btnRef} className="btn btn-ghost" style={{ fontSize: 12, padding: '3px 8px', minWidth: 80, textAlign: 'left', justifyContent: 'space-between', gap: 4 }}
         onClick={toggleOpen} type="button">
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 80, display: 'inline-block' }}>{label}</span>
@@ -54,11 +71,10 @@ function ProviderDropdown({
           <path d="M1 1.5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
-      {open && btnRef.current && (
-        <div style={{
+      {open && (
+        <div ref={menuRef} style={{
           position: 'fixed', zIndex: 1000, minWidth: 150,
-          top: btnRef.current.getBoundingClientRect().bottom + 2,
-          left: btnRef.current.getBoundingClientRect().left,
+          top: pos.top, left: pos.left,
           background: 'var(--bg-surface)', border: '1px solid var(--border)',
           borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-elevated)',
           padding: 4,
