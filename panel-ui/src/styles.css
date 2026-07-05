@@ -344,7 +344,6 @@ html, body, #root {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  overflow: hidden;
   margin-bottom: 24px;
 }
 .session-provider-option {
