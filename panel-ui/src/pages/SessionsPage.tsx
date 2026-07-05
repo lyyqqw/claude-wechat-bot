@@ -3,6 +3,78 @@ import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { fetchSessions, fetchProviders, activateProvider, clearSessionProvider, type SessionData, type ProviderData } from '../api';
 
+// 自定义供应商下拉，匹配 btn-ghost 风格
+function ProviderDropdown({
+  value, providers, userId, botId, onSwitch,
+}: {
+  value?: string;
+  providers: ProviderData[];
+  userId: string;
+  botId: string;
+  onSwitch: () => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  // 点击外部关闭
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  const current = providers.find(p => p.id === value);
+  const label = current?.name || '系统默认';
+
+  const handleSelect = async (providerId: string) => {
+    setOpen(false);
+    try {
+      if (providerId) {
+        await activateProvider(providerId, userId, botId);
+      } else {
+        await clearSessionProvider(userId, botId);
+      }
+      await onSwitch();
+    } catch (err) {
+      alert('切换失败: ' + (err instanceof Error ? err.message : String(err)));
+    }
+  };
+
+  return (
+    <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
+      <button className="btn btn-ghost" style={{ fontSize: 12, padding: '3px 8px', minWidth: 80, textAlign: 'left', justifyContent: 'space-between', gap: 4 }}
+        onClick={() => setOpen(!open)}>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 80, display: 'inline-block' }}>{label}</span>
+        <svg width="8" height="6" viewBox="0 0 8 6" fill="none" style={{ flexShrink: 0 }}>
+          <path d="M1 1.5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+      {open && (
+        <div style={{
+          position: 'absolute', top: '100%', left: 0, zIndex: 100, minWidth: 140,
+          background: 'var(--bg-surface)', border: '1px solid var(--border)',
+          borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-elevated)',
+          padding: 4, marginTop: 2,
+        }}>
+          <div className="session-provider-option" data-selected={!value}
+            onClick={() => handleSelect('')}>
+            系统默认
+          </div>
+          {providers.map(p => (
+            <div key={p.id} className="session-provider-option" data-selected={p.id === value}
+              onClick={() => handleSelect(p.id)}>
+              {p.name}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function timeAgo(ms: number): string {
   const min = Math.round(ms / 60000);
   if (min < 1) return '刚刚';
@@ -71,27 +143,13 @@ export default function SessionsPage() {
                 <div className="session-cell mono">{s.messageCount}</div>
                 <div className="session-cell">{s.selectedModel || '默认'}</div>
                 <div className="session-cell">
-                  <select className="session-provider-select"
-                    value={s.providerId || ''}
-                    onChange={async e => {
-                      const val = e.target.value;
-                      try {
-                        if (val) {
-                          await activateProvider(val, s.userId, s.botId);
-                        } else {
-                          await clearSessionProvider(s.userId, s.botId);
-                        }
-                        const updated = await fetchSessions();
-                        setSessions(updated);
-                      } catch (err) {
-                        alert('切换失败: ' + (err instanceof Error ? err.message : String(err)));
-                      }
-                    }}>
-                    <option value="">系统默认</option>
-                    {providers.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
+                  <ProviderDropdown
+                    value={s.providerId}
+                    providers={providers}
+                    userId={s.userId}
+                    botId={s.botId}
+                    onSwitch={async () => { setSessions(await fetchSessions()); }}
+                  />
                 </div>
                 <div className="session-cell mono">{timeAgo(s.age)}</div>
               </div>
