@@ -13,8 +13,9 @@ function ProviderDropdown({
   botId: string;
   onSwitch: () => Promise<void>;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true); // debug: default open to test
   const ref = useRef<HTMLDivElement>(null);
+  const toggleOpen = () => setOpen(prev => !prev);
 
   // 点击外部关闭
   useEffect(() => {
@@ -46,9 +47,9 @@ function ProviderDropdown({
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
       <button className="btn btn-ghost" style={{ fontSize: 12, padding: '3px 8px', minWidth: 80, textAlign: 'left', justifyContent: 'space-between', gap: 4 }}
-        onClick={() => setOpen(!open)}>
+        onClick={toggleOpen} type="button">
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 80, display: 'inline-block' }}>{label}</span>
-        <svg width="8" height="6" viewBox="0 0 8 6" fill="none" style={{ flexShrink: 0 }}>
+        <svg width="8" height="6" viewBox="0 0 8 6" fill="none" style={{ flexShrink: 0, transition: 'transform 0.15s', transform: open ? 'rotate(180deg)' : undefined }}>
           <path d="M1 1.5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
