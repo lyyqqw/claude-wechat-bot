@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect, createPortal } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { fetchSessions, fetchProviders, activateProvider, clearSessionProvider, type SessionData, type ProviderData } from '../api';
@@ -18,13 +18,15 @@ function ProviderDropdown({
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const toggleOpen = () => {
-    if (!open && btnRef.current) {
+  const toggleOpen = () => setOpen(prev => !prev);
+
+  // 用 useLayoutEffect 读取按钮位置（DOM 已提交后），确保值正确
+  useLayoutEffect(() => {
+    if (open && btnRef.current) {
       const r = btnRef.current.getBoundingClientRect();
       setPos({ top: r.bottom + 2, left: r.left });
     }
-    setOpen(prev => !prev);
-  };
+  }, [open]);
 
   // 点击外部关闭
   useEffect(() => {
@@ -71,7 +73,7 @@ function ProviderDropdown({
           <path d="M1 1.5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
-      {open && (
+      {open && createPortal(
         <div ref={menuRef} style={{
           position: 'fixed', zIndex: 1000, minWidth: 150,
           top: pos.top, left: pos.left,
@@ -89,7 +91,8 @@ function ProviderDropdown({
               {p.name}
             </div>
           ))}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
