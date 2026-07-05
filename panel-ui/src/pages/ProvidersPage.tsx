@@ -79,7 +79,7 @@ export default function ProvidersPage() {
   const [editing, setEditing] = useState<ProviderData | null>(null);
   const [form, setForm] = useState<FormData>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
-  const [testResult, setTestResult] = useState<{ success: boolean; latency: number; error?: string } | null>(null);
+  const [testResult, setTestResult] = useState<{ success: boolean; latency: number; error?: string; note?: string } | null>(null);
   const [testing, setTesting] = useState(false);
   const [fetchingModels, setFetchingModels] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
