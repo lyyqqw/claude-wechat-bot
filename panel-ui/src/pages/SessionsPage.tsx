@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useLayoutEffect, createPortal } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { fetchSessions, fetchProviders, activateProvider, clearSessionProvider, type SessionData, type ProviderData } from '../api';
@@ -14,43 +14,35 @@ function ProviderDropdown({
   onSwitch: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState({ top: 0, left: 0 });
-  const btnRef = useRef<HTMLButtonElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const toggleOpen = () => setOpen(prev => !prev);
-
-  // 用 useLayoutEffect 读取按钮位置（DOM 已提交后），确保值正确
-  useLayoutEffect(() => {
-    if (open && btnRef.current) {
-      const r = btnRef.current.getBoundingClientRect();
-      setPos({ top: r.bottom + 2, left: r.left });
-    }
+  // GSAP 入场动画（仅在打开时触发）
+  useEffect(() => {
+    if (!open || !menuRef.current) return;
+    // 使用 requestAnimationFrame 确保 DOM 已提交
+    requestAnimationFrame(() => {
+      if (menuRef.current) {
+        gsap.fromTo(menuRef.current, { autoAlpha: 0, y: -4 }, { autoAlpha: 1, y: 0, duration: 0.15, ease: 'power2.out' });
+      }
+    });
   }, [open]);
 
   // 点击外部关闭
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node) &&
-          btnRef.current && !btnRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
-  // 入场动画
-  useGSAP(() => {
-    if (!open || !menuRef.current) return;
-    gsap.fromTo(menuRef.current, { autoAlpha: 0, y: -4 }, { autoAlpha: 1, y: 0, duration: 0.15, ease: 'power2.out' });
-  }, { dependencies: [open], revertOnUpdate: true });
-
   const current = providers.find(p => p.id === value);
   const label = current?.name || '系统默认';
 
-  const handleSelect = async (providerId: string) => {
+  const handleSelect = async (providerId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
     setOpen(false);
     try {
       if (providerId) {
@@ -65,34 +57,29 @@ function ProviderDropdown({
   };
 
   return (
-    <div style={{ display: 'inline-block' }}>
-      <button ref={btnRef} className="btn btn-ghost" style={{ fontSize: 12, padding: '3px 8px', minWidth: 80, textAlign: 'left', justifyContent: 'space-between', gap: 4 }}
-        onClick={toggleOpen} type="button">
+    <div ref={wrapperRef} style={{ position: 'relative', display: 'inline-block' }}>
+      <button className="btn btn-ghost" style={{ fontSize: 12, padding: '3px 8px', minWidth: 80, textAlign: 'left', justifyContent: 'space-between', gap: 4 }}
+        onClick={(e) => { e.stopPropagation(); setOpen(!open); }} type="button">
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 80, display: 'inline-block' }}>{label}</span>
         <svg width="8" height="6" viewBox="0 0 8 6" fill="none" style={{ flexShrink: 0, transition: 'transform 0.15s', transform: open ? 'rotate(180deg)' : undefined }}>
           <path d="M1 1.5l3 3 3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
-      {open && createPortal(
+      {open && (
         <div ref={menuRef} style={{
-          position: 'fixed', zIndex: 1000, minWidth: 150,
-          top: pos.top, left: pos.left,
+          position: 'absolute', zIndex: 10000,
+          top: '100%', left: 0,
           background: 'var(--bg-surface)', border: '1px solid var(--border)',
           borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-elevated)',
-          padding: 4,
+          padding: 4, minWidth: 140,
         }}>
           <div className="session-provider-option" data-selected={!value}
-            onClick={() => handleSelect('')}>
-            系统默认
-          </div>
+            onClick={(e) => handleSelect('', e)}>系统默认</div>
           {providers.map(p => (
             <div key={p.id} className="session-provider-option" data-selected={p.id === value}
-              onClick={() => handleSelect(p.id)}>
-              {p.name}
-            </div>
+              onClick={(e) => handleSelect(p.id, e)}>{p.name}</div>
           ))}
-        </div>,
-        document.body
+        </div>
       )}
     </div>
   );
@@ -165,7 +152,7 @@ export default function SessionsPage() {
                 <div className="session-cell">{s.botId || '—'}</div>
                 <div className="session-cell mono">{s.messageCount}</div>
                 <div className="session-cell">{s.selectedModel || '默认'}</div>
-                <div className="session-cell">
+                <div className="session-cell" style={{ overflow: 'visible' }}>
                   <ProviderDropdown
                     value={s.providerId}
                     providers={providers}
