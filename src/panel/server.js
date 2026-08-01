@@ -357,7 +357,10 @@ export function createPanel() {
 
     // SPA fallback
     app.get('/{*path}', (req, res) => {
-      if (req.path.startsWith('/api/')) return;
+      // 未注册的 /api/ 路由返回 404 而非挂起（挂起会让前端一直加载）
+      if (req.path.startsWith('/api/')) {
+        return res.status(404).json({ error: 'Not found' });
+      }
       res.sendFile(path.join(STATIC_DIR, 'index.html'));
     });
   } else {

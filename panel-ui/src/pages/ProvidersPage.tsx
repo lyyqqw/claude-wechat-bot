@@ -25,7 +25,7 @@ function ProviderCard({
         </div>
         <div className="btn-group">
           <button className="btn btn-ghost" onClick={() => onEdit(provider)}>编辑</button>
-          <button className="btn btn-ghost" onClick={() => onFetchModels(provider)}>探测模型</button>
+          <button className="btn btn-ghost" onClick={() => onFetchModels(provider)}>拉取模型列表</button>
           <button className="btn btn-danger" onClick={e => onDelete(provider, e.currentTarget.closest('.bot-card') as HTMLElement)} disabled={deleting}>删除</button>
         </div>
       </div>
